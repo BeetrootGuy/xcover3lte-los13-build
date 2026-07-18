@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+
+  <!-- ============================================================
+       Remove base-manifest stub projects that collide on path with
+       our device-specific replacements below.
+       ============================================================ -->
+
+  <remove-project name="LineageOS/android_hardware_marvell_bt" />
+  <remove-project name="LineageOS/android_hardware_marvell_wlan" />
+
+  <!-- ============================================================
+       Device tree, kernel, vendor for SM-G388F (xcover3lte)
+       Source: https://github.com/xcover3
+       ============================================================ -->
+
+  <project name="BeetrootGuy/android_device_samsung_xcover3lte"
+           path="device/samsung/xcover3lte"
+           remote="github"
+           revision="lineage-13.0" />
+
+  <project name="xcover3/android_kernel_samsung_xcover3lte"
+           path="kernel/samsung/xcover3lte"
+           remote="github"
+           revision="master" />
+
+  <project name="xcover3/android_vendor_samsung_xcover3lte"
+           path="vendor/samsung/xcover3lte"
+           remote="github"
+           revision="master" />
+
+  <project name="xcover3/pxa-mkbootimg"
+           path="hardware/marvell/pxa1088-mkbootimg"
+           remote="github"
+           revision="master" />
+
+  <!-- Note: xcover3/android_hardware_marvell_pxa1088 intentionally excluded.
+       PXA1088 is a different (tablet-generation, e.g. Tab 4 7.0) SoC than
+       our PXA1908 — confirmed mislabeled/unrelated leftover in that org. -->
+
+  <!-- ============================================================
+       Shared PXA1908 platform trees
+       Source: https://github.com/Nemirtingas
+       Reference: proven working on grandprimevelte (LOS 13.0)
+       ============================================================ -->
+
+  <project name="BeetrootGuy/android_device_samsung_pxa1908-common"
+           path="device/samsung/pxa1908-common"
+           remote="github"
+           revision="cm-13.0" />
+
+  <project name="Nemirtingas/android_device_samsung_mrvl-common"
+           path="device/samsung/mrvl-common"
+           remote="github"
+           revision="lineage-13.0" />
+
+  <project name="Nemirtingas/android_hardware_marvell_pxa1908"
+           path="hardware/marvell/pxa1908"
+           remote="github"
+           revision="lineage-13.0" />
+
+  <!-- Note: no separate mrvl_power repo exists — power HAL is bundled
+       inside device_samsung_pxa1908-common/power/, synced above. -->
+
+  <project name="Nemirtingas/android_hardware_marvell_audio"
+           path="hardware/marvell/audio"
+           remote="github"
+           revision="lineage-13.0" />
+
+  <project name="Nemirtingas/android_hardware_marvell_wlan"
+           path="hardware/marvell/wlan"
+           remote="github"
+           revision="lineage-13.0" />
+
+  <!-- Note: android_hardware_marvell_bootimage intentionally excluded.
+       xcover3lte already bundles its own pxa-mkbootimg tool and
+       custom_mkbootimg.mk; this repo's mkbootimg.mk declares a host
+       module also named "mkbootimg", colliding with system/core/mkbootimg
+       regardless of what BOARD_CUSTOM_BOOTIMG_MK points to. -->
+
+  <!-- Reference only — not synced into the tree, kept here as a pointer
+       for manual diffing against xcover3lte's kernel when needed:
+       Nemirtingas/android_kernel_samsung_grandprimevelte (lineage-13.0) -->
+
+</manifest>
