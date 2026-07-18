@@ -1,4 +1,26 @@
+
 # Samsung Galaxy Xcover 3 (SM-G388F, `xcover3lte`) — LineageOS 13.0 Build Notes
+
+Status as of this writeup: **`mka bacon` completes successfully, produces a flashable zip.**
+No hardware available to test flashing/booting — all fixes below are verified at the
+build level only, not on-device. Treat this as a solid source-level foundation, not a
+confirmed-booting ROM.
+
+---
+
+## Device identity
+
+- Codename: `xcover3lte` (also seen as `xcover3ltexx`, `vivalto3g` in unrelated/incorrect
+  sources — don't confuse with those)
+- SoC: Marvell PXA1908 (Cortex-A53, 64-bit capable)
+- Chassis-mate / donor device: Samsung Galaxy Grand Prime VE (SM-G531F), same PXA1908
+  platform — Nemirtingas's `grandprimevelte` LineageOS 13.0 tree was the primary
+  cross-reference for this build.
+- **Critical distinction**: the *other* Xcover 3 variant, G389F ("Xcover 3 VE"), is a
+  completely different SoC (Exynos 3475, chassis-mate is the Galaxy J1 2016) — do not
+  conflate the two despite the shared "Xcover 3" marketing name.
+
+---
 
 ## Repos
 
@@ -29,20 +51,6 @@ Status as of this writeup: **`mka bacon` completes successfully, produces a flas
 No hardware available to test flashing/booting — all fixes below are verified at the
 build level only, not on-device. Treat this as a solid source-level foundation, not a
 confirmed-booting ROM.
-
----
-
-## Device identity
-
-- Codename: `xcover3lte` (also seen as `xcover3ltexx`, `vivalto3g` in unrelated/incorrect
-  sources — don't confuse with those)
-- SoC: Marvell PXA1908 (Cortex-A53, 64-bit capable)
-- Chassis-mate / donor device: Samsung Galaxy Grand Prime VE (SM-G531F), same PXA1908
-  platform — Nemirtingas's `grandprimevelte` LineageOS 13.0 tree was the primary
-  cross-reference for this build.
-- **Critical distinction**: the *other* Xcover 3 variant, G389F ("Xcover 3 VE"), is a
-  completely different SoC (Exynos 3475, chassis-mate is the Galaxy J1 2016) — do not
-  conflate the two despite the shared "Xcover 3" marketing name.
 
 ---
 
@@ -236,37 +244,84 @@ broken, despite significant time spent investigating it.
 
 ---
 
-## TWRP — not yet solved properly
 
-Current build produces stock AOSP recovery (functional for OTA zip flashing, no
-touch UI). Real TWRP integration would require sourcing an actual `bootable/recovery-twrp`
-(or differently-named TWRP fork) compatible with this LOS13/CM13-era base and adding
-it as its own manifest project — not yet attempted. The two real TWRP images obtained
-during this project (Grand Prime VE cross-flash, genuine `xcover3ltexx` OmniROM 6.0.1
-build) are good reference/interim material but aren't wired into this build.
+## TWRP — real source build achieved
 
----
+Following the same architecture/toolchain groundwork as the ROM build above, a genuine
+source-built TWRP recovery was achieved as a **separate concern from the ROM build**
+(TWRP does not need a full ROM source tree — recovery-only builds are standard).
 
-## Toolchain / host environment
+**Source**: `omnirom/android_bootable_recovery`, `android-6.0` branch — this is the
+actual upstream TWRP 2.8.7.x/3.x-era source for the Marshmallow timeframe (confirmed
+via a contemporaneous XDA TWRP release thread for an unrelated Samsung device using
+the identical source/branch). Synced into the existing LOS13 tree at `bootable/recovery`,
+replacing stock AOSP recovery, with no `RECOVERY_VARIANT` path-redirection needed since
+there's only one recovery source in this tree (see the `RECOVERY_VARIANT := twrp`
+dead-end documented earlier in this file — not needed once TWRP source is synced directly
+to the standard `bootable/recovery` path).
 
-- Requires **OpenJDK 1.7** specifically (LineageOS/CM 11.0–13.0 requirement) — not 8.
-  Modern distros (including Ubuntu 18.04 "Bionic," used for the build chroot) have
-  dropped OpenJDK 7 from repos entirely; Azul Zulu's free CA channel has also
-  discontinued standalone JDK 7 downloads (moved to paid Legacy Support).
-  **Working solution**: prebuilt OpenJDK 7 tarball from the
-  `alexkasko/openjdk-unofficial-builds` project (built against a maximally-compatible
-  Debian 5.0 Lenny + GCC 4.3.2 baseline, runs fine via glibc forward-compatibility on
-  modern hosts). Registered via `update-alternatives`.
-- Build performed inside an Ubuntu 18.04 ("Bionic") `debootstrap` chroot at
-  `/mnt/chroot/bionic`, bind-mounted against the actual source tree location, to work
-  around the host OS (Debian 13) being too modern for this build era's toolchain
-  requirements generally.
+### New issues found and fixed, specific to the TWRP source
+
+1. **`libcryptfs_hw` — Qualcomm-only crypto dependency, real bug with real-world
+   impact.** TWRP's `crypto/lollipop/Android.mk` links `libcryptfs_hw`
+   (Qualcomm hardware-accelerated disk encryption) whenever
+   `TARGET_HW_DISK_ENCRYPTION := true` — and this device tree's `BoardConfig.mk` had
+   that flag set to `true`, despite the device being Marvell PXA1908, not Qualcomm.
+   The code even defaults to `device/qcom/common/cryptfs_hw` if no
+   `TARGET_CRYPTFS_HW_PATH` is set — unambiguously a Qualcomm-only path enabled by an
+   unreconsidered copy-paste from a Qualcomm reference device tree.
+   **This very likely explains real "can't decrypt /data in TWRP" complaints reported
+   on XDA for this device** — not a build-only issue, a genuine functional bug.
+   **Fix**: `TARGET_HW_DISK_ENCRYPTION := false` in `BoardConfig.mk`. Software
+   `dm-crypt`-based decryption (`libcryptfslollipop` without the hardware add-on)
+   should still work; only the nonexistent hardware acceleration path is disabled.
+   **Same flag should be checked/fixed in the ROM's `BoardConfig.mk` too** — `vold`
+   would hit the identical Qualcomm-only code path for normal OS-level disk
+   encryption, independent of TWRP. Not yet verified whether the ROM tree has the
+   same flag set.
+
+2. **`libbmlutils` → `system/xbin/busybox` missing.** Base LOS13 manifests don't
+   include `external/busybox` (LineageOS uses toolbox/toybox). Added
+   `omnirom/android_external_busybox` (`android-6.0` branch) to the manifest.
+
+3. **`BOARD_CHARGING_MODE_BOOTING_LPM` — missing `charger` binary/symlink.** No
+   `charger` module or ramdisk symlink exists anywhere in this device tree or in the
+   synced `omnirom android-6.0` recovery source (stock AOSP normally symlinks this
+   from `healthd`). **Not investigated further** — disabled
+   `BOARD_CHARGING_MODE_BOOTING_LPM` in `BoardConfig.mk` instead. Real but minor
+   feature loss (no dedicated charging-screen UI when powered off charging; device
+   should still charge normally).
+
+### Result
+
+`mka recoveryimage` completes successfully — genuine source-built **TWRP 3.0.2** for
+`xcover3lte`, built against the correct 32-bit-primary architecture and the same
+validated kernel as the ROM build, with the verified `set_permissive` SELinux fix
+already present via the `pxa1908-common` fork.
+
+### Known-working interim/reference binaries (for real hardware, pending this build's own hardware verification)
+
+Two real TWRP binaries were obtained and analyzed during this project, useful as
+fallback/verification references:
+- A Grand Prime VE (`grandprimevelte`) OmniROM 5.1.1 TWRP, cross-flashed onto G388F by
+  the XDA community as the "hackish TWRP" workaround for the 4.4-only official build.
+- A genuine dedicated `xcover3ltexx` OmniROM 6.0.1 TWRP 3.1.1 build — real device
+  identity confirmed via ramdisk build properties, already has the `set_permissive`
+  fix. This is likely already the de facto working solution real 5.1.1+ users use
+  today, independent of this project's own build.
+
+Both were used to verify the SELinux fix and the `--unknown 0x03000000` boot image
+header field via direct binary analysis, not just documentation/forum claims.
 
 ---
 
 ## Open items / not yet investigated
 
-- Real TWRP integration (see above)
+- Check whether `TARGET_HW_DISK_ENCRYPTION := true` is also set in the ROM's own
+  `BoardConfig.mk` (not just the TWRP build) — if so, normal OS-level disk encryption
+  via `vold` likely hits the same Qualcomm-only `libcryptfs_hw` dead end.
+- `charger`/`BOARD_CHARGING_MODE_BOOTING_LPM` gap in the TWRP build — not
+  investigated, disabled instead.
 - No hardware available for this project — everything above is verified at the
   **build/source level only**. Nothing has been flash-tested.
 - Camera, RIL, GPS, and hardware video decode should all be expected to have real
