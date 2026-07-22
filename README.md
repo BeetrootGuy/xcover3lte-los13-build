@@ -1,10 +1,8 @@
 
 # Samsung Galaxy Xcover 3 (SM-G388F, `xcover3lte`) — LineageOS 13.0 Build Notes
 
-Status as of this writeup: **`mka bacon` completes successfully, produces a flashable zip.**
-No hardware available to test flashing/booting — all fixes below are verified at the
-build level only, not on-device. Treat this as a solid source-level foundation, not a
-confirmed-booting ROM.
+Status as of this writeup: **`mka bacon` completes successfully, produces a flashable zip. Boot fails on Samsung logo**. Treat this as a solid source-level foundation, not a
+confirmed-booting ROM. I myself don't have enough skills to get it to boot, but I'm leaving this for somebody more experienced.
 
 ---
 
@@ -297,7 +295,7 @@ to the standard `bootable/recovery` path).
 `mka recoveryimage` completes successfully — genuine source-built **TWRP 3.0.2** for
 `xcover3lte`, built against the correct 32-bit-primary architecture and the same
 validated kernel as the ROM build, with the verified `set_permissive` SELinux fix
-already present via the `pxa1908-common` fork.
+already present via the `pxa1908-common` fork. Not booting though.
 
 ### Known-working interim/reference binaries (for real hardware, pending this build's own hardware verification)
 
@@ -307,8 +305,8 @@ fallback/verification references:
   the XDA community as the "hackish TWRP" workaround for the 4.4-only official build.
 - A genuine dedicated `xcover3ltexx` OmniROM 6.0.1 TWRP 3.1.1 build — real device
   identity confirmed via ramdisk build properties, already has the `set_permissive`
-  fix. This is likely already the de facto working solution real 5.1.1+ users use
-  today, independent of this project's own build.
+  fix. This does not work, gets stuck on RECOVERY IS NOT SEANDROID ENFORCING,
+  . Independent of this project's own build.
 
 Both were used to verify the SELinux fix and the `--unknown 0x03000000` boot image
 header field via direct binary analysis, not just documentation/forum claims.
@@ -322,8 +320,6 @@ header field via direct binary analysis, not just documentation/forum claims.
   via `vold` likely hits the same Qualcomm-only `libcryptfs_hw` dead end.
 - `charger`/`BOARD_CHARGING_MODE_BOOTING_LPM` gap in the TWRP build — not
   investigated, disabled instead.
-- No hardware available for this project — everything above is verified at the
-  **build/source level only**. Nothing has been flash-tested.
 - Camera, RIL, GPS, and hardware video decode should all be expected to have real
   issues once actual hardware testing begins, per Nemirtingas's own documented
   experience porting the same PXA1908 platform to the Grand Prime VE (hardware video
