@@ -45,12 +45,6 @@ package this, plan accordingly.
 
 ---
 
-Status as of this writeup: **`mka bacon` completes successfully, produces a flashable zip.**
-No hardware available to test flashing/booting — all fixes below are verified at the
-build level only, not on-device. Treat this as a solid source-level foundation, not a
-confirmed-booting ROM.
-
----
 
 ## CRITICAL: Architecture — 32-bit userspace only, despite 64-bit kernel
 
@@ -305,8 +299,7 @@ fallback/verification references:
   the XDA community as the "hackish TWRP" workaround for the 4.4-only official build.
 - A genuine dedicated `xcover3ltexx` OmniROM 6.0.1 TWRP 3.1.1 build — real device
   identity confirmed via ramdisk build properties, already has the `set_permissive`
-  fix. This does not work, gets stuck on RECOVERY IS NOT SEANDROID ENFORCING,
-  . Independent of this project's own build.
+  fix. This does not work, gets stuck on RECOVERY IS NOT SEANDROID ENFORCING. Independent of this project's own build.
 
 Both were used to verify the SELinux fix and the `--unknown 0x03000000` boot image
 header field via direct binary analysis, not just documentation/forum claims.
@@ -315,6 +308,7 @@ header field via direct binary analysis, not just documentation/forum claims.
 
 ## Open items / not yet investigated
 
+- Boot hangs on Samsung logo post-mka bacon; defconfig diff against Grand Prime VE's showed no early-init config differences (see defconfig.diff in this repo); DTS diff not yet done;   suspect DTS/DTB divergence or an actual kernel code-level regression, not a config issue.
 - Check whether `TARGET_HW_DISK_ENCRYPTION := true` is also set in the ROM's own
   `BoardConfig.mk` (not just the TWRP build) — if so, normal OS-level disk encryption
   via `vold` likely hits the same Qualcomm-only `libcryptfs_hw` dead end.
